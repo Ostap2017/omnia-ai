@@ -1,10 +1,179 @@
-<!doctype html><html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#07091b"><title>OMNIA AI</title><link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/style.css"></head><body>
-<aside id="side"><div class="brand"><img src="/icon.svg"> OMNIA<span>AI</span></div><button id="new" class="primary">＋ Нова розмова</button><small>ІСТОРІЯ</small><div id="history"></div><div class="bottom"><button data-view="memory">✦ Пам'ять</button><button data-view="images">▧ Створити фото</button><button data-view="settings">⚙ Налаштування</button><button id="account">Увійти / Реєстрація</button></div></aside>
-<main><header><button id="menu">☰</button><span>OMNIA / <b id="page">Головна</b></span><small id="status">Перевірка сервера…</small></header>
-<section id="welcome"><div class="orb"><img src="/icon.svg"></div><small>YOUR PERSONAL AI UNIVERSE</small><h1>Одна платформа.<br><span>Безмежні можливості.</span></h1><p>Думай. Створюй. Досліджуй. Розвивай ідеї разом з OMNIA.</p><div class="chips"><button>Допоможи створити сайт</button><button>Поясни складну тему</button><button>Придумай ідею для гри</button></div></section>
-<section id="chat" class="hidden"><div id="messages"></div></section>
-<section id="memory" class="panel hidden"><h2>✦ Пам'ять OMNIA</h2><p>Збережи інформацію, яку AI має враховувати у наступних розмовах.</p><form id="memform"><textarea id="memtext" placeholder="Що OMNIA має пам'ятати?" required></textarea><button class="primary">Зберегти</button></form><div id="memlist"></div></section>
-<section id="images" class="panel hidden"><h2>✧ Створити зображення</h2><p>Генерація працює після налаштування OpenAI API key на сервері.</p><form id="imageform"><textarea id="imageprompt" placeholder="Опиши зображення..." required></textarea><button class="primary">Згенерувати фото</button></form><div id="imageout"></div></section>
-<section id="settings" class="panel hidden"><h2>⚙ Налаштування</h2><label>AI-модель</label><select id="provider"><option value="openai">OpenAI</option><option value="gemini">Gemini</option><option value="anthropic">Claude</option><option value="grok">Grok</option></select><p id="providerstatus"></p><div id="admin" class="hidden"><h3>🛡 Адміністратор</h3><p id="adminstats"></p></div><p class="muted">API-ключі зберігаються на сервері, не в GitHub.</p></section>
-<div id="composer"><form id="send"><textarea id="prompt" rows="1" placeholder="Запитай OMNIA про будь-що…" required></textarea><button id="sendbtn">↑</button></form><small>OMNIA може помилятися. Перевіряй важливу інформацію.</small></div></main>
-<div id="modal" class="hidden"><form id="authform"><button type="button" id="close">×</button><div class="brand"><img src="/icon.svg"> OMNIA<span>AI</span></div><h2 id="authtitle">Увійти</h2><label>Email</label><input id="email" type="email" required><label>Пароль</label><input id="password" type="password" minlength="12" required><button class="primary" id="authsubmit">Увійти</button><p id="switch"></p></form></div><div id="toast"></div><script src="/app.js"></script></body></html>
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080b16">
+<title>OMNIA AI</title>
+<style>
+:root{--bg:#080b16;--panel:#101528;--panel2:#151c32;--line:#26304b;--text:#f4f6ff;--muted:#929bb5;--blue:#6487ff;--purple:#a66cff;--pink:#e36bca}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#22254b 0,transparent 48%),var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,Segoe UI,Arial,sans-serif;height:100vh;overflow:hidden}
+button,input,textarea{font:inherit}button{cursor:pointer;color:inherit}
+.app{height:100vh;display:grid;grid-template-columns:270px 1fr}
+.sidebar{background:rgba(10,14,29,.94);border-right:1px solid var(--line);padding:18px;display:flex;flex-direction:column;min-height:0}
+.brand{display:flex;align-items:center;gap:11px;margin:2px 0 26px}.logo{width:39px;height:39px;border-radius:13px;background:linear-gradient(135deg,var(--blue),var(--purple),var(--pink));display:grid;place-items:center;font-size:23px;font-weight:800;box-shadow:0 0 28px #856bff55}.brand strong{font-size:19px;letter-spacing:2px}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:2px}
+.new-chat{border:1px solid #647cff88;background:linear-gradient(110deg,#526fff33,#a66cff22);padding:12px 14px;border-radius:12px;text-align:left;font-weight:650}.new-chat:hover{border-color:var(--blue);background:#526fff33}
+.side-label{font-size:11px;color:var(--muted);letter-spacing:1.5px;margin:25px 5px 9px}.history{overflow:auto;flex:1}.history-item{display:flex;gap:8px;align-items:center;padding:10px;border-radius:9px;color:#c5cbe0;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.history-item:hover,.history-item.active{background:var(--panel2);color:white}.history-item span{overflow:hidden;text-overflow:ellipsis}
+.sidebar-bottom{border-top:1px solid var(--line);padding-top:13px}.side-action{width:100%;border:0;background:transparent;text-align:left;color:#c4cbe0;padding:10px;border-radius:9px}.side-action:hover{background:var(--panel2)}
+.main{min-width:0;display:flex;flex-direction:column;height:100vh}.topbar{height:68px;flex-shrink:0;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 25px;background:#090d1acc;backdrop-filter:blur(15px)}.top-left{display:flex;align-items:center;gap:12px}.model-select{background:var(--panel);border:1px solid var(--line);color:var(--text);padding:9px 12px;border-radius:10px;max-width:210px}.status{color:#9ba6c2;font-size:12px}.status i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#eab85b;margin-right:7px}
+.icon-btn{width:38px;height:38px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:17px}.icon-btn:hover{border-color:var(--blue)}
+.chat{flex:1;overflow:auto;padding:30px 20px 20px;scroll-behavior:smooth}.content{max-width:850px;margin:0 auto;min-height:100%;display:flex;flex-direction:column}.welcome{margin:auto auto 30px;text-align:center;max-width:650px;padding:30px 0}.orb{width:78px;height:78px;margin:0 auto 22px;border-radius:26px;background:linear-gradient(135deg,#557bff,#9864ff 60%,#e36bca);display:grid;place-items:center;font-size:42px;box-shadow:0 0 65px #8b69ff55;transform:rotate(-7deg)}h1{font-size:clamp(30px,5vw,46px);line-height:1.1;margin:0 0 13px;letter-spacing:-1.5px}.gradient{background:linear-gradient(90deg,#82a4ff,#bd8cff,#f08bd4);-webkit-background-clip:text;background-clip:text;color:transparent}.welcome p{color:var(--muted);font-size:15px;margin:0 auto 25px}.suggestions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;text-align:left}.suggestion{background:#11182b;border:1px solid var(--line);padding:13px;border-radius:12px;color:#dce2f5;text-align:left}.suggestion:hover{border-color:#788cff;background:#18203a}.suggestion small{display:block;color:var(--muted);margin-top:3px}
+.messages{display:flex;flex-direction:column;gap:20px;padding-bottom:25px}.message{display:flex;gap:12px;max-width:100%;animation:appear .2s ease}.message.user{flex-direction:row-reverse}.avatar{width:34px;height:34px;flex:0 0 34px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(135deg,#557bff,#a66cff);font-weight:800}.user .avatar{background:#29334d}.bubble{max-width:min(720px,85%);padding:12px 15px;border:1px solid var(--line);background:#11182b;border-radius:5px 15px 15px 15px;white-space:pre-wrap;overflow-wrap:anywhere}.user .bubble{background:#202a45;border-radius:15px 5px 15px 15px}.bubble p{margin:0}.message-meta{font-size:11px;color:var(--muted);margin:0 0 5px 2px}
+.composer-wrap{padding:12px 20px 18px;background:linear-gradient(transparent,#080b16 25%)}.composer{max-width:850px;margin:0 auto;border:1px solid #35405f;background:#11182b;border-radius:17px;padding:10px;box-shadow:0 10px 40px #0005}.composer:focus-within{border-color:#788cff;box-shadow:0 0 0 3px #718aff18}.composer textarea{display:block;width:100%;resize:none;max-height:150px;min-height:48px;background:transparent;border:0;outline:0;color:var(--text);padding:8px 9px}.composer textarea::placeholder{color:#737f9d}.composer-bottom{display:flex;align-items:center;justify-content:space-between;padding:4px 3px 0 8px}.hint{font-size:11px;color:var(--muted)}.send{width:39px;height:39px;border:0;border-radius:12px;background:linear-gradient(135deg,var(--blue),var(--purple));font-size:18px;font-weight:800}.send:hover{filter:brightness(1.15)}.send:disabled{opacity:.45;cursor:not-allowed}
+.footer-note{text-align:center;color:#68738f;font-size:10px;margin-top:8px}
+.overlay{position:fixed;inset:0;background:#0009;display:none;align-items:center;justify-content:center;padding:18px;z-index:5}.overlay.show{display:flex}.modal{width:min(440px,100%);background:#11182b;border:1px solid var(--line);border-radius:17px;padding:22px;box-shadow:0 25px 90px #0009}.modal h2{margin:0 0 7px}.modal p{color:var(--muted);font-size:13px}.modal input{width:100%;padding:11px;border:1px solid var(--line);background:#090e1d;color:white;border-radius:9px;margin:8px 0 14px}.modal-actions{display:flex;justify-content:flex-end;gap:9px}.modal button{padding:9px 13px;border-radius:9px;border:1px solid var(--line);background:var(--panel2)}.modal .primary{background:linear-gradient(120deg,var(--blue),var(--purple));border:0}
+.mobile-menu{display:none}
+@keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+@media(max-width:720px){.app{grid-template-columns:1fr}.sidebar{position:fixed;z-index:4;inset:0 auto 0 0;width:280px;transform:translateX(-105%);transition:.22s;box-shadow:15px 0 50px #0008}.sidebar.open{transform:translateX(0)}.mobile-menu{display:inline-grid;place-items:center}.topbar{padding:0 13px;height:60px}.topbar .status{display:none}.chat{padding:20px 13px}.composer-wrap{padding:8px 12px 12px}.welcome{padding:15px 0}.suggestions{grid-template-columns:1fr}.bubble{max-width:calc(100vw - 100px)}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand"><div class="logo">✦</div><div><strong>OMNIA AI</strong><small>ONE SPACE. MANY MINDS.</small></div></div>
+    <button class="new-chat" id="newChat">＋　Новий чат</button>
+    <div class="side-label">ІСТОРІЯ ЧАТІВ</div>
+    <div class="history" id="history"></div>
+    <div class="sidebar-bottom">
+      <button class="side-action" id="settingsBtn">⚙　Налаштування</button>
+      <button class="side-action" id="clearBtn">⌫　Очистити історію</button>
+    </div>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <div class="top-left">
+        <button class="icon-btn mobile-menu" id="menuBtn" aria-label="Меню">☰</button>
+        <select class="model-select" id="model">
+          <option>OMNIA Smart</option><option>GPT</option><option>Gemini</option><option>Claude</option><option>Grok</option>
+        </select>
+        <span class="status"><i></i><span id="statusText">Демо-режим</span></span>
+      </div>
+      <button class="icon-btn" id="aboutBtn" aria-label="Про OMNIA AI">ⓘ</button>
+    </header>
+    <section class="chat" id="chat">
+      <div class="content">
+        <div class="welcome" id="welcome">
+          <div class="orb">✦</div>
+          <h1>Вітаю в <span class="gradient">OMNIA AI</span></h1>
+          <p>Твій простір для ідей, навчання, творчості та відповідей. Напиши повідомлення, щоб почати.</p>
+          <div class="suggestions">
+            <button class="suggestion" data-prompt="Поясни мені складну тему простими словами">✧ Навчання<small>Поясни складну тему просто</small></button>
+            <button class="suggestion" data-prompt="Допоможи придумати ідею для відео на YouTube">▣ Ідеї для відео<small>Знайди цікаву тему для ролика</small></button>
+            <button class="suggestion" data-prompt="Допоможи написати JavaScript для мого сайту">⌘ Програмування<small>Розберися з кодом разом зі мною</small></button>
+            <button class="suggestion" data-prompt="Склади план для мого нового проєкту">◇ Новий проєкт<small>Перетвори задум на план</small></button>
+          </div>
+        </div>
+        <div class="messages" id="messages"></div>
+      </div>
+    </section>
+    <div class="composer-wrap">
+      <div class="composer">
+        <textarea id="prompt" rows="1" placeholder="Напиши повідомлення OMNIA AI..." aria-label="Повідомлення"></textarea>
+        <div class="composer-bottom"><span class="hint">Enter — надіслати · Shift + Enter — новий рядок</span><button class="send" id="send" aria-label="Надіслати">↑</button></div>
+      </div>
+      <div class="footer-note">OMNIA AI може помилятися. Перевіряй важливу інформацію.</div>
+    </div>
+  </main>
+</div>
+
+<div class="overlay" id="modalOverlay">
+  <div class="modal">
+    <h2 id="modalTitle">Налаштування</h2>
+    <p id="modalText">Цей одnofайловий інтерфейс працює в демо-режимі.</p>
+    <input id="backendUrl" type="url" placeholder="https://твій-сервер.example">
+    <div class="modal-actions"><button id="closeModal">Закрити</button><button class="primary" id="saveSettings">Зберегти</button></div>
+  </div>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const STORAGE_KEY = 'omnia_ai_single_file_v1';
+  let state = loadState();
+  let currentId = state.currentId || null;
+
+  function loadState(){
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {chats:[],backend:''}; }
+    catch { return {chats:[],backend:''}; }
+  }
+  function saveState(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+  function makeId(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+  function currentChat(){ return state.chats.find(c => c.id === currentId); }
+  function createChat(){
+    const chat = {id:makeId(),title:'Новий чат',messages:[],updated:Date.now()};
+    state.chats.unshift(chat); currentId=chat.id; saveState(); render(); $('prompt').focus();
+  }
+  function escapeHTML(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+  function render(){
+    const history=$('history'); history.innerHTML='';
+    state.chats.sort((a,b)=>b.updated-a.updated).forEach(chat=>{
+      const item=document.createElement('div'); item.className='history-item'+(chat.id===currentId?' active':'');
+      item.innerHTML='<span>▤</span><span>'+escapeHTML(chat.title)+'</span>';
+      item.title=chat.title; item.onclick=()=>{currentId=chat.id;render();$('sidebar').classList.remove('open');};
+      history.appendChild(item);
+    });
+    const chat=currentChat(), messages=$('messages');
+    messages.innerHTML='';
+    $('welcome').style.display=chat && chat.messages.length?'none':'block';
+    if(chat) chat.messages.forEach(m=>addMessageElement(m.role,m.text));
+    $('chat').scrollTop=$('chat').scrollHeight;
+  }
+  function addMessageElement(role,text){
+    const wrap=document.createElement('div'); wrap.className='message '+role;
+    const avatar=document.createElement('div'); avatar.className='avatar'; avatar.textContent=role==='user'?'Т':'✦';
+    const body=document.createElement('div'); const meta=document.createElement('div'); meta.className='message-meta'; meta.textContent=role==='user'?'Ти':'OMNIA AI';
+    const bubble=document.createElement('div'); bubble.className='bubble'; bubble.textContent=text;
+    body.append(meta,bubble); wrap.append(avatar,body); $('messages').appendChild(wrap);
+  }
+  function demoReply(text,model){
+    const t=text.toLowerCase();
+    if(/привіт|вітаю|hello|хай/.test(t)) return 'Привіт! Я OMNIA AI. Зараз я працюю в демо-режимі інтерфейсу. Підключи сервер, щоб отримувати справжні відповіді від AI-моделей.';
+    if(/javascript|код|html|css|програм/.test(t)) return 'Із радістю допоможу з програмуванням! Напиши, що саме має робити твій код, і я допоможу розібрати завдання.\\n\\nЗараз це демо-відповідь. Для справжньої генерації коду потрібно підключити захищений сервер із AI API.';
+    if(/відео|youtube|ютуб/.test(t)) return 'Для відео спробуй почати з короткого сильного моменту, одразу показати ціль і прибрати довгий вступ. Наприклад: «Сьогодні я перевірю, чи зможе мій ПК…»\\n\\nЦе демонстраційна відповідь. Після підключення AI сервер зможе створювати повноцінні ідеї та сценарії.';
+    return 'Я отримав твоє повідомлення: «'+text+'»\\n\\nЦе демонстраційний режим OMNIA AI. Щоб я міг відповідати на будь-які запитання за допомогою '+model+', підключи backend-сервер у налаштуваннях. Не вставляй API-ключі в цей HTML-файл.';
+  }
+  async function sendMessage(){
+    const input=$('prompt'), text=input.value.trim(); if(!text)return;
+    if(!currentChat()) createChat();
+    const chat=currentChat(); chat.messages.push({role:'user',text}); chat.updated=Date.now();
+    if(chat.messages.length===1) chat.title=text.slice(0,38)+(text.length>38?'…':'');
+    input.value=''; input.style.height='auto'; saveState(); render();
+    $('send').disabled=true;
+    let reply;
+    try{
+      if(state.backend){
+        const response=await fetch(state.backend.replace(/\/$/,'')+'/api/chat',{
+          method:'POST',headers:{'Content-Type':'application/json'},
+          credentials:'include',
+          body:JSON.stringify({message:text,model:$('model').value,chatId:chat.id})
+        });
+        if(!response.ok) throw new Error('Сервер відповів помилкою '+response.status);
+        const data=await response.json(); reply=data.reply||data.message||'Сервер не повернув текст відповіді.';
+      } else reply=demoReply(text,$('model').value);
+    }catch(err){
+      reply='Не вдалося зв’язатися із сервером. Перевір адресу backend у налаштуваннях.\\n\\nТехнічна інформація: '+err.message;
+    }
+    chat.messages.push({role:'assistant',text:reply}); chat.updated=Date.now(); saveState(); render(); $('send').disabled=false; input.focus();
+  }
+  $('newChat').onclick=createChat;
+  $('send').onclick=sendMessage;
+  $('prompt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();}});
+  $('prompt').addEventListener('input',e=>{e.target.style.height='auto';e.target.style.height=Math.min(e.target.scrollHeight,150)+'px';});
+  document.querySelectorAll('.suggestion').forEach(b=>b.onclick=()=>{$('prompt').value=b.dataset.prompt;sendMessage();});
+  $('menuBtn').onclick=()=>$('sidebar').classList.toggle('open');
+  $('clearBtn').onclick=()=>{if(confirm('Видалити всі збережені чати на цьому пристрої?')){state.chats=[];currentId=null;saveState();render();}};
+  function openModal(title,description,showInput){
+    $('modalTitle').textContent=title;$('modalText').textContent=description;
+    $('backendUrl').style.display=showInput?'block':'none';$('backendUrl').value=state.backend||'';
+    $('saveSettings').style.display=showInput?'inline-block':'none';$('modalOverlay').classList.add('show');
+  }
+  $('settingsBtn').onclick=()=>openModal('Налаштування','Вкажи адресу свого backend-сервера, який підтримує POST /api/chat. Не вставляй сюди API-ключ.',true);
+  $('aboutBtn').onclick=()=>openModal('Про OMNIA AI','OMNIA AI — одnofайловий адаптивний інтерфейс. Історія чатів зберігається локально у браузері. Для справжнього AI потрібен сервер.',false);
+  $('closeModal').onclick=()=>$('modalOverlay').classList.remove('show');
+  $('saveSettings').onclick=()=>{state.backend=$('backendUrl').value.trim().replace(/\/$/,'');saveState();$('modalOverlay').classList.remove('show');$('statusText').textContent=state.backend?'Сервер налаштовано':'Демо-режим';};
+  $('modalOverlay').onclick=e=>{if(e.target===$('modalOverlay'))$('modalOverlay').classList.remove('show');};
+  $('statusText').textContent=state.backend?'Сервер налаштовано':'Демо-режим';
+  if(!state.chats.length) createChat(); else {if(!currentChat())currentId=state.chats[0].id;render();}
+})();
+</script>
+</body>
+</html>
